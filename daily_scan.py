@@ -5,8 +5,10 @@ Run after the US market close. For every stock in the broad universe it checks
 whether today completed a retest setup (touch of SMA20 inside a fresh
 breakout window, structure intact) and, if so, emits a BUY-STOP candidate for
 tomorrow: trigger = today's high * 1.001. Candidates are ranked by 63-day
-momentum; the SPY>SMA200 regime and the earnings filter are applied exactly
-as in the backtest.
+momentum; the earnings filter is applied exactly as in the backtest. The
+SPY>SMA200 regime is not enforced here: candidates are always listed, and
+when SPY is below its SMA200 the message says so (the backtest would not
+enter on such a day).
 
 Delivery goes through the owner's existing Val Town relay
 (orenbot/telegram-notify): one POST sends the message to Telegram and, via
@@ -60,47 +62,54 @@ def build_candidates(as_of: str | None = None, universe_limit: int = 600):
     raw = load_universe(tickers, fetch_start, fetch_end, verbose=False)
 
     spy = fetch_daily("SPY", (today - dt.timedelta(days=500)).isoformat(), fetch_end)
-    spy_ok = bool((spy["close"] > spy["close"].rolling(200, min_periods=200).mean()).iloc[-1])
+    spy_sma200 = spy["close"].rolling(200, min_periods=200).mean()
+    spy_ok = bool((spy["close"] > spy_sma200).iloc[-1])
+    spy_close_last = round(float(spy["close"].iloc[-1]), 2)
+    spy_sma200_last = (round(float(spy_sma200.iloc[-1]), 2)
+                       if pd.notna(spy_sma200.iloc[-1]) else None)
 
     params = VARIANTS["final"]
     candidates = []
     scan_date = None
-    if spy_ok:
-        calendar = pd.DatetimeIndex(sorted(set().union(*[df.index for df in raw.values()])))
-        earnings = load_earnings_risk(list(raw.keys()), calendar, verbose=False)
-        for t, df0 in raw.items():
-            df = add_indicators(df0)
-            if as_of:
-                df = df[df.index <= pd.Timestamp(as_of)]
-            if len(df) < 330:
-                continue
-            setup = compute_setup(df, params)
-            if not bool(setup.iloc[-1]):
-                continue
-            d = df.index[-1]
-            scan_date = scan_date or d
-            if d != scan_date:  # stale data for this ticker
-                continue
-            # earnings: entry day (next trading day) or the day after must be clear
-            risk = earnings.get(t, set())
-            pos = calendar.searchsorted(d)
-            nxt = calendar[pos + 1: pos + 3]
-            if any(x in risk for x in nxt):
-                continue
-            row = df.iloc[-1]
-            candidates.append({
-                "ticker": t,
-                "close": round(float(row["close"]), 2),
-                "trigger": round(float(row["high"]) * 1.001, 2),
-                "sma20": round(float(row["sma20"]), 2),
-                "ret63_pct": round(100 * float(row["ret63"]), 1),
-                "exit_plan": "close of 10th trading day",
-                "tradingview": f"https://www.tradingview.com/chart/?symbol={t}",
-            })
-        candidates.sort(key=lambda c: -c["ret63_pct"])
+    # The scan runs regardless of the SPY regime; when SPY is below SMA200 the
+    # message flags it (the backtested strategy would not enter that day).
+    calendar = pd.DatetimeIndex(sorted(set().union(*[df.index for df in raw.values()])))
+    earnings = load_earnings_risk(list(raw.keys()), calendar, verbose=False)
+    for t, df0 in raw.items():
+        df = add_indicators(df0)
+        if as_of:
+            df = df[df.index <= pd.Timestamp(as_of)]
+        if len(df) < 330:
+            continue
+        setup = compute_setup(df, params)
+        if not bool(setup.iloc[-1]):
+            continue
+        d = df.index[-1]
+        scan_date = scan_date or d
+        if d != scan_date:  # stale data for this ticker
+            continue
+        # earnings: entry day (next trading day) or the day after must be clear
+        risk = earnings.get(t, set())
+        pos = calendar.searchsorted(d)
+        nxt = calendar[pos + 1: pos + 3]
+        if any(x in risk for x in nxt):
+            continue
+        row = df.iloc[-1]
+        candidates.append({
+            "ticker": t,
+            "close": round(float(row["close"]), 2),
+            "trigger": round(float(row["high"]) * 1.001, 2),
+            "sma20": round(float(row["sma20"]), 2),
+            "ret63_pct": round(100 * float(row["ret63"]), 1),
+            "exit_plan": "close of 10th trading day",
+            "tradingview": f"https://www.tradingview.com/chart/?symbol={t}",
+        })
+    candidates.sort(key=lambda c: -c["ret63_pct"])
     return {
         "scan_date": str(scan_date.date()) if scan_date is not None else str(today),
         "spy_regime_ok": spy_ok,
+        "spy_close": spy_close_last,
+        "spy_sma200": spy_sma200_last,
         "candidates": candidates,
     }
 
@@ -108,8 +117,13 @@ def build_candidates(as_of: str | None = None, universe_limit: int = 600):
 def format_message(res: dict) -> str:
     lines = [f"📊 סריקת ריטסט יומית — {res['scan_date']}", ""]
     if not res["spy_regime_ok"]:
-        lines.append("⛔ SPY מתחת ל-SMA200 — אין כניסות חדשות היום.")
-    elif not res["candidates"]:
+        spy_vals = ""
+        if res.get("spy_close") is not None and res.get("spy_sma200") is not None:
+            spy_vals = f" (סגירה {res['spy_close']}$, SMA200 {res['spy_sma200']}$)"
+        lines.append(f"⚠️ SPY מתחת ל-SMA200{spy_vals}.")
+        lines.append("לפי ה-Backtest האסטרטגיה לא נכנסת בימים כאלה — הרשימה לידיעה בלבד.")
+        lines.append("")
+    if not res["candidates"]:
         lines.append("אין מניות שעונות על הדפוס היום.")
     else:
         lines.append(f"{len(res['candidates'])} מועמדות (קנייה מחר בפריצת הטריגר):")
@@ -161,7 +175,8 @@ def main() -> None:
 
     if not args.no_send:
         subject = (f"סריקת ריטסט {res['scan_date']}: "
-                   f"{len(res['candidates'])} מועמדות")
+                   f"{len(res['candidates'])} מועמדות"
+                   + ("" if res["spy_regime_ok"] else " (SPY מתחת ל-SMA200)"))
         st = send_via_relay(text, subject, log=res)
         print(f"\n[delivery] telegram: {'sent' if st['telegram'] else 'skipped'}, "
               f"email: {'sent' if st['email'] else 'skipped'}, "
