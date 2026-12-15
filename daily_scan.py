@@ -10,12 +10,11 @@ SPY>SMA200 regime is not enforced here: candidates are always listed, and
 when SPY is below its SMA200 the message says so (the backtest would not
 enter on such a day).
 
-Delivery goes through the owner's existing Val Town relay
-(orenbot/telegram-notify): one POST sends the message to Telegram and, via
-Val Town's std/email, the same text as an email to the account owner's
-address. The Telegram credentials live only in the val's environment.
-Auth: set VALTOWN_NOTIFY_SECRET (the RETEST_TOKEN value configured in the
-val). Without it the scan still runs and prints the list.
+Delivery (micro_pullback/notify.py): straight to the Telegram Bot API when
+TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set (plus an SMTP e-mail when
+SMTP_USER / SMTP_PASSWORD are set). Without them it falls back to the old Val
+Town relay (VALTOWN_NOTIFY_SECRET), which works only until 2027-01-10.
+Without any of these the scan still runs and prints the list.
 
 Usage:
   python daily_scan.py                 # scan as of the latest close
@@ -30,20 +29,15 @@ import json
 import os
 
 import pandas as pd
-import requests
-
 from micro_pullback.data import fetch_daily, load_universe
 from micro_pullback.earnings import load_earnings_risk
 from micro_pullback.indicators import add_indicators
+from micro_pullback.notify import deliver
 from micro_pullback.strategy import compute_setup
 from micro_pullback.universe import get_broad_universe
 from micro_pullback.variants import VARIANTS
 
 RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
-
-# Val Town relay (orenbot/telegram-notify): POST {text, secret, email_subject}
-# -> Telegram message + email to the val owner's address.
-RELAY_URL = "https://orenbot--a8852f06893911f1b1a21607ee4eb77e.web.val.run"
 
 STRATEGY_SUMMARY_HE = (
     "האסטרטגיה בקצרה: מניה שחצתה לאחרונה מעל כל הממוצעים הנעים אחרי חצי שנה "
@@ -140,25 +134,6 @@ def format_message(res: dict) -> str:
     return "\n".join(lines)
 
 
-def send_via_relay(text: str, subject: str, log: dict | None = None) -> dict:
-    """Send through the Val Town relay: Telegram + email + blob archive in one call."""
-    secret = os.getenv("VALTOWN_NOTIFY_SECRET")
-    if not secret:
-        return {"telegram": False, "email": False, "logged": False,
-                "note": "no VALTOWN_NOTIFY_SECRET"}
-    payload = {"text": text, "secret": secret, "email_subject": subject}
-    if log is not None:
-        payload["log_key"] = f"retest-scan-{log.get('scan_date', 'unknown')}"
-        payload["log_json"] = log
-    r = requests.post(RELAY_URL, json=payload, timeout=60)
-    body = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
-    if r.status_code != 200 or not body.get("ok"):
-        raise RuntimeError(f"relay failed ({r.status_code}): {body}")
-    return {"telegram": True, "email": bool(body.get("emailed")),
-            "logged": bool(body.get("logged")),
-            "note": body.get("email_error") or body.get("log_error") or ""}
-
-
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", default=None, help="scan as-of this date (dry-run)")
@@ -177,8 +152,8 @@ def main() -> None:
         subject = (f"סריקת ריטסט {res['scan_date']}: "
                    f"{len(res['candidates'])} מועמדות"
                    + ("" if res["spy_regime_ok"] else " (SPY מתחת ל-SMA200)"))
-        st = send_via_relay(text, subject, log=res)
-        print(f"\n[delivery] telegram: {'sent' if st['telegram'] else 'skipped'}, "
+        st = deliver(text, subject, log=res)
+        print(f"\n[delivery] via {st.get('via', 'none')}: telegram: {'sent' if st['telegram'] else 'skipped'}, "
               f"email: {'sent' if st['email'] else 'skipped'}, "
               f"archive: {'saved' if st.get('logged') else 'skipped'}"
               + (f" ({st['note']})" if st.get("note") else ""))

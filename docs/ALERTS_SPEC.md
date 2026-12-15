@@ -81,18 +81,16 @@ BUY-STOP מחר:  trigger = high[t] * 1.001
 (שורת "אין היום") וגם כש-SPY מתחת ל-SMA200 ("אין כניסות — משטר שלילי").
 פורמט ההודעה: ראו `format_message` ב-`daily_scan.py`. ‏JSON נשמר ללוג.
 
-### 5.2 ערוצי שליחה — Val Town relay
-שני הערוצים נשלחים בקריאת POST אחת ל-val הקיים `orenbot/telegram-notify`:
-```
-POST https://orenbot--a8852f06893911f1b1a21607ee4eb77e.web.val.run
-{ "text": <ההודעה>, "secret": <VALTOWN_NOTIFY_SECRET>, "email_subject": <נושא> }
-```
-- ‏Telegram: ה-val שולח `sendMessage` (פיצול ל-≤4000 תווים). פרטי הבוט
-  (`TELEGRAM_TOKEN`, `TELEGRAM_CHAT_ID`) שמורים בסביבת ה-val בלבד.
-- ‏Email: ה-val שולח דרך ‏`std/email` של Val Town לכתובת בעל החשבון
-  (גוף RTL ב-HTML). אין SMTP ואין סיסמאות מייל בצד הסורק.
-- אימות: ‏env ‏`VALTOWN_NOTIFY_SECRET` בצד הסורק = ערך ‏`RETEST_TOKEN`
-  בסביבת ה-val. **אסור לשמור את הטוקן במאגר (המאגר ציבורי).**
+### 5.2 ערוצי שליחה — ישירות לטלגרם (`micro_pullback/notify.py`)
+Val Town נסגר ב-10.1.2027, ולכן השליחה עוברת ישירות ל-Bot API של טלגרם:
+- ‏Telegram: ‏`sendMessage` ישירות (פיצול ל-≤4000 תווים), כשמוגדרים
+  ‏env ‏`TELEGRAM_BOT_TOKEN` ו-`TELEGRAM_CHAT_ID` בסביבת הענן שבה רצה המשימה.
+- ‏Email (רשות): ‏SMTP כשמוגדרים ‏`SMTP_USER` ו-`SMTP_PASSWORD` (ב-Gmail:
+  סיסמת אפליקציה), ואופציונלית ‏`REPORT_EMAIL_TO`. בלי אותם משתנים המייל מדולג.
+- ‏ארכיון: קובץ ‏`results/scan_<date>.json` במאגר (במקום blob של Val Town).
+- מעבר: כשמשתני הטלגרם הישירים חסרים, הקוד עדיין שולח דרך ה-relay הישן
+  ‏(`VALTOWN_NOTIFY_SECRET`) עד שהוא נסגר.
+- **אסור לשמור טוקן או סיסמה במאגר (המאגר ציבורי).**
 
 חסר secret ← מדלגים על השליחה ומדווחים, לא נכשלים. כשל שליחה ← ‏retry
 אחד אחרי 60 שניות, ואז לוג שגיאה.
