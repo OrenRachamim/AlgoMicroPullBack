@@ -55,7 +55,7 @@ STRATEGY_SUMMARY_HE = (
 
 
 def build_candidates(as_of: str | None = None, universe_limit: int = 600):
-    tickers = get_broad_universe(limit=universe_limit)
+    tickers, universe_info = get_broad_universe(limit=universe_limit, with_info=True)
     today = dt.date.fromisoformat(as_of) if as_of else dt.date.today()
     fetch_start = (today - dt.timedelta(days=700)).isoformat()
     fetch_end = (today + dt.timedelta(days=1)).isoformat()
@@ -111,7 +111,15 @@ def build_candidates(as_of: str | None = None, universe_limit: int = 600):
         "spy_close": spy_close_last,
         "spy_sma200": spy_sma200_last,
         "candidates": candidates,
+        "universe": universe_info,
     }
+
+
+UNIVERSE_SOURCE_HE = {
+    "sp500": "רשימת S&P 500 העדכנית",
+    "snapshot": "רשימה שמורה במאגר",
+    "static": "הרשימה הקבועה הקטנה",
+}
 
 
 def format_message(res: dict) -> str:
@@ -122,6 +130,14 @@ def format_message(res: dict) -> str:
             spy_vals = f" (סגירה {res['spy_close']}$, SMA200 {res['spy_sma200']}$)"
         lines.append(f"⚠️ SPY מתחת ל-SMA200{spy_vals}.")
         lines.append("לפי ה-Backtest האסטרטגיה לא נכנסת בימים כאלה — הרשימה לידיעה בלבד.")
+        lines.append("")
+    uni = res.get("universe") or {}
+    if uni.get("source") in UNIVERSE_SOURCE_HE:
+        src = UNIVERSE_SOURCE_HE[uni["source"]]
+        if uni.get("as_of"):
+            src += f" מ-{uni['as_of']}"
+        lines.append(f"ℹ️ נאסד\"ק לא החזיר היום את רשימת המניות, אז נסרקו "
+                     f"{uni.get('count', '?')} מניות מתוך {src}.")
         lines.append("")
     if not res["candidates"]:
         lines.append("אין מניות שעונות על הדפוס היום.")
@@ -165,7 +181,24 @@ def main() -> None:
     ap.add_argument("--no-send", action="store_true")
     args = ap.parse_args()
 
-    res = build_candidates(as_of=args.date)
+    try:
+        res = build_candidates(as_of=args.date)
+    except Exception as e:
+        # Never fail silently: tell the owner the scan did not run, then exit 1.
+        print(f"[scan] FAILED: {type(e).__name__}: {e}")
+        if not args.no_send:
+            day = args.date or dt.date.today().isoformat()
+            note = (f"⚠️ סריקת ריטסט {day} לא רצה הערב.\n"
+                    f"שגיאה: {type(e).__name__}: {str(e)[:300]}")
+            try:
+                send_via_relay(note, f"סריקת ריטסט {day}: הסריקה נכשלה")
+                print("[delivery] failure notice sent")
+            except Exception as e2:  # noqa: BLE001
+                print(f"[delivery] failure notice not sent: {e2}")
+        raise SystemExit(1)
+    uni = res.get("universe") or {}
+    print(f"[universe] source={uni.get('source')} count={uni.get('count')}"
+          + (f" errors={uni.get('errors')}" if uni.get("errors") else ""))
     text = format_message(res)
     print(text)
 
