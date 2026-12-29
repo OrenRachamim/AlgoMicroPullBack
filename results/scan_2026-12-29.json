@@ -1,0 +1,43 @@
+{
+ "scan_date": "2026-12-29",
+ "spy_regime_ok": true,
+ "spy_close": 736.27,
+ "spy_sma200": 733.66,
+ "candidates": [
+  {
+   "ticker": "RKT",
+   "close": 15.22,
+   "trigger": 15.78,
+   "sma20": 15.39,
+   "ret63_pct": 30.2,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=RKT"
+  },
+  {
+   "ticker": "LDOS",
+   "close": 139.73,
+   "trigger": 140.5,
+   "sma20": 138.23,
+   "ret63_pct": 13.9,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=LDOS"
+  },
+  {
+   "ticker": "KR",
+   "close": 68.46,
+   "trigger": 69.52,
+   "sma20": 68.14,
+   "ret63_pct": 13.2,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=KR"
+  }
+ ],
+ "universe": {
+  "source": "sp500",
+  "as_of": null,
+  "count": 515,
+  "errors": [
+   "nasdaq: NASDAQ screener failed after 3 attempts: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Max retries exceeded with url: /api/screener/stocks?tableonly=true&limit=1500&marketcap=mega%7Clarge (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))"
+  ]
+ }
+}
