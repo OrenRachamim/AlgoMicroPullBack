@@ -166,7 +166,7 @@ def main() -> None:
             note = (f"⚠️ סריקת ריטסט {day} לא רצה הערב.\n"
                     f"שגיאה: {type(e).__name__}: {str(e)[:300]}")
             try:
-                send_via_relay(note, f"סריקת ריטסט {day}: הסריקה נכשלה")
+                deliver(note, f"סריקת ריטסט {day}: הסריקה נכשלה")
                 print("[delivery] failure notice sent")
             except Exception as e2:  # noqa: BLE001
                 print(f"[delivery] failure notice not sent: {e2}")

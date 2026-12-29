@@ -144,7 +144,7 @@ def test_scan_failure_sends_notice(monkeypatch):
     sent = []
     monkeypatch.setattr(daily_scan, "build_candidates",
                         lambda as_of=None: (_ for _ in ()).throw(RuntimeError("boom")))
-    monkeypatch.setattr(daily_scan, "send_via_relay", lambda text, subject, log=None: sent.append(text))
+    monkeypatch.setattr(daily_scan, "deliver", lambda text, subject, log=None: sent.append(text))
     monkeypatch.setattr("sys.argv", ["daily_scan.py"])
     with pytest.raises(SystemExit) as ex:
         daily_scan.main()
