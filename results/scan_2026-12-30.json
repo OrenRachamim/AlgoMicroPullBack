@@ -1,0 +1,61 @@
+{
+ "scan_date": "2026-12-30",
+ "spy_regime_ok": false,
+ "spy_close": 729.61,
+ "spy_sma200": 733.99,
+ "candidates": [
+  {
+   "ticker": "IDXX",
+   "close": 726.3,
+   "trigger": 733.82,
+   "sma20": 715.93,
+   "ret63_pct": 39.1,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=IDXX"
+  },
+  {
+   "ticker": "TSN",
+   "close": 63.76,
+   "trigger": 65.4,
+   "sma20": 63.18,
+   "ret63_pct": 27.2,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=TSN"
+  },
+  {
+   "ticker": "LDOS",
+   "close": 142.15,
+   "trigger": 143.09,
+   "sma20": 138.87,
+   "ret63_pct": 17.1,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=LDOS"
+  },
+  {
+   "ticker": "KR",
+   "close": 68.09,
+   "trigger": 68.5,
+   "sma20": 68.23,
+   "ret63_pct": 16.8,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=KR"
+  },
+  {
+   "ticker": "MLM",
+   "close": 558.27,
+   "trigger": 564.93,
+   "sma20": 551.88,
+   "ret63_pct": 16.5,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=MLM"
+  }
+ ],
+ "universe": {
+  "source": "sp500",
+  "as_of": null,
+  "count": 515,
+  "errors": [
+   "nasdaq: NASDAQ screener failed after 3 attempts: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Max retries exceeded with url: /api/screener/stocks?tableonly=true&limit=1500&marketcap=mega%7Clarge (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))"
+  ]
+ }
+}
