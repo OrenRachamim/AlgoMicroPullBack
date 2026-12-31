@@ -1,0 +1,79 @@
+{
+ "scan_date": "2026-12-31",
+ "spy_regime_ok": false,
+ "spy_close": 723.41,
+ "spy_sma200": 734.29,
+ "candidates": [
+  {
+   "ticker": "IDXX",
+   "close": 721.82,
+   "trigger": 725.37,
+   "sma20": 715.97,
+   "ret63_pct": 39.4,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=IDXX"
+  },
+  {
+   "ticker": "TSN",
+   "close": 64.2,
+   "trigger": 64.35,
+   "sma20": 63.24,
+   "ret63_pct": 28.3,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=TSN"
+  },
+  {
+   "ticker": "MCD",
+   "close": 288.55,
+   "trigger": 288.85,
+   "sma20": 284.33,
+   "ret63_pct": 25.3,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=MCD"
+  },
+  {
+   "ticker": "LDOS",
+   "close": 140.02,
+   "trigger": 142.74,
+   "sma20": 139.29,
+   "ret63_pct": 15.2,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=LDOS"
+  },
+  {
+   "ticker": "KR",
+   "close": 68.1,
+   "trigger": 68.26,
+   "sma20": 68.29,
+   "ret63_pct": 15.1,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=KR"
+  },
+  {
+   "ticker": "MLM",
+   "close": 550.84,
+   "trigger": 556.33,
+   "sma20": 552.34,
+   "ret63_pct": 15.1,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=MLM"
+  },
+  {
+   "ticker": "PEP",
+   "close": 139.26,
+   "trigger": 139.68,
+   "sma20": 138.13,
+   "ret63_pct": 12.1,
+   "exit_plan": "close of 10th trading day",
+   "tradingview": "https://www.tradingview.com/chart/?symbol=PEP"
+  }
+ ],
+ "universe": {
+  "source": "sp500",
+  "as_of": null,
+  "count": 515,
+  "errors": [
+   "nasdaq: NASDAQ screener failed after 3 attempts: HTTPSConnectionPool(host='api.nasdaq.com', port=443): Max retries exceeded with url: /api/screener/stocks?tableonly=true&limit=1500&marketcap=mega%7Clarge (Caused by ProxyError('Unable to connect to proxy', RemoteDisconnected('Remote end closed connection without response')))"
+  ]
+ }
+}
