@@ -25,7 +25,7 @@
   {
    "ticker": "MCD",
    "close": 288.55,
-   "trigger": 288.85,
+   "trigger": 288.89,
    "sma20": 284.33,
    "ret63_pct": 25.3,
    "exit_plan": "close of 10th trading day",
@@ -43,7 +43,7 @@
   {
    "ticker": "KR",
    "close": 68.1,
-   "trigger": 68.26,
+   "trigger": 68.27,
    "sma20": 68.29,
    "ret63_pct": 15.1,
    "exit_plan": "close of 10th trading day",
@@ -61,7 +61,7 @@
   {
    "ticker": "PEP",
    "close": 139.26,
-   "trigger": 139.68,
+   "trigger": 139.69,
    "sma20": 138.13,
    "ret63_pct": 12.1,
    "exit_plan": "close of 10th trading day",
